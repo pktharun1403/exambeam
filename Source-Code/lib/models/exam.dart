@@ -5,6 +5,9 @@ class Exam {
     required this.department,
     this.applicationStartDate,
     this.applicationClosingDate,
+    this.examDate,
+    this.vacancies,
+    this.eligibility,
   });
 
   final String examName;
@@ -12,6 +15,9 @@ class Exam {
   final String department;
   final DateTime? applicationStartDate;
   final DateTime? applicationClosingDate;
+  final DateTime? examDate;
+  final int? vacancies;
+  final String? eligibility;
 }
 
 const sampleGovernmentExams = <Exam>[

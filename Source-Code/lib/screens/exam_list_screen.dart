@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
 import '../widgets/exam_card.dart';
+import 'exam_details_screen.dart';
 
 class ExamListScreen extends StatelessWidget {
   const ExamListScreen({
@@ -54,7 +55,14 @@ class ExamListScreen extends StatelessWidget {
             ...exams.map(
               (exam) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: ExamCard(exam: exam),
+                child: ExamCard(
+                  exam: exam,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ExamDetailsScreen(exam: exam),
+                    ),
+                  ),
+                ),
               ),
             ),
         ],

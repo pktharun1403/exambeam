@@ -6,65 +6,71 @@ class ExamCard extends StatelessWidget {
   const ExamCard({
     super.key,
     required this.exam,
+    this.onTap,
   });
 
   final Exam exam;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Icons.school_outlined, color: colors.primary),
                   ),
-                  child: Icon(Icons.school_outlined, color: colors.primary),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        exam.examName,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        exam.category,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exam.examName,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          exam.category,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Department',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 4),
-            Text(exam.department, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 16),
-            _ExamDateField(label: 'Application start date', date: exam.applicationStartDate),
-            const SizedBox(height: 12),
-            _ExamDateField(label: 'Closing date', date: exam.applicationClosingDate),
-          ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Department',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 4),
+              Text(exam.department, style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 16),
+              _ExamDateField(label: 'Application start date', date: exam.applicationStartDate),
+              const SizedBox(height: 12),
+              _ExamDateField(label: 'Closing date', date: exam.applicationClosingDate),
+            ],
+          ),
         ),
       ),
     );

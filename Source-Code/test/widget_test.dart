@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:exambeam/app.dart';
 import 'package:exambeam/models/exam.dart';
+import 'package:exambeam/screens/exam_details_screen.dart';
 import 'package:exambeam/screens/exam_list_screen.dart';
 import 'package:exambeam/theme/app_theme.dart';
 import 'package:exambeam/widgets/exam_card.dart';
@@ -72,6 +73,55 @@ void main() {
     expect(find.text('Application start date'), findsOneWidget);
     expect(find.text('Closing date'), findsOneWidget);
     expect(find.text('Not announced'), findsNWidgets(2));
+  });
+
+  testWidgets('tapping an exam opens its details', (tester) async {
+    const exam = Exam(
+      examName: 'Civil Services Examination',
+      category: 'UPSC',
+      department: 'Union Public Service Commission (UPSC)',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ExamListScreen(exams: [exam]),
+      ),
+    );
+
+    await tester.tap(find.text('Civil Services Examination'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Exam details'), findsOneWidget);
+    expect(find.text('Vacancies'), findsOneWidget);
+    expect(find.text('Not announced'), findsNWidgets(4));
+    expect(find.text('Eligibility'), findsOneWidget);
+    expect(find.text('Refer to the official notification for current eligibility requirements.'), findsOneWidget);
+    expect(find.text('Important dates'), findsOneWidget);
+    expect(find.text('Application start date'), findsOneWidget);
+    expect(find.text('Closing date'), findsOneWidget);
+    expect(find.text('Exam date'), findsOneWidget);
+  });
+
+  testWidgets('exam details show supplied vacancy, eligibility, and dates', (tester) async {
+    final exam = Exam(
+      examName: 'Sample Exam',
+      category: 'UPSC',
+      department: 'Example Department',
+      vacancies: 120,
+      eligibility: 'Graduate degree required',
+      applicationStartDate: DateTime(2027, 3, 12),
+      applicationClosingDate: DateTime(2027, 3, 24),
+      examDate: DateTime(2027, 6, 1),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ExamDetailsScreen(exam: exam)));
+
+    final localizations = MaterialLocalizations.of(tester.element(find.text('Important dates')));
+    expect(find.text('120 vacancies'), findsOneWidget);
+    expect(find.text('Graduate degree required'), findsOneWidget);
+    expect(find.text(localizations.formatMediumDate(DateTime(2027, 3, 12))), findsOneWidget);
+    expect(find.text(localizations.formatMediumDate(DateTime(2027, 3, 24))), findsOneWidget);
+    expect(find.text(localizations.formatMediumDate(DateTime(2027, 6, 1))), findsOneWidget);
   });
 
   test('sample exams cover UPSC, SSC, banking, and railway categories', () {

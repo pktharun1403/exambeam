@@ -19,8 +19,8 @@ void main() {
 
   testWidgets('exam list renders an ExamCard for each exam', (tester) async {
     final exams = [
-      Exam(title: 'Mathematics Final', subject: 'Mathematics', date: DateTime(2027, 3, 12)),
-      Exam(title: 'Physics Midterm', subject: 'Physics', date: DateTime(2027, 4, 8)),
+      Exam(title: 'Mathematics Final', category: 'Mathematics', date: DateTime(2027, 3, 12)),
+      Exam(title: 'Physics Midterm', category: 'Physics', date: DateTime(2027, 4, 8)),
     ];
 
     await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
@@ -28,6 +28,26 @@ void main() {
     expect(find.byType(ExamCard), findsNWidgets(2));
     expect(find.text('Mathematics Final'), findsOneWidget);
     expect(find.text('Physics Midterm'), findsOneWidget);
+  });
+
+  testWidgets('exam list shows sample government exams by default', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+
+    expect(find.text('Sample government exams'), findsOneWidget);
+    expect(find.text('Civil Services Examination'), findsOneWidget);
+    expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
+  });
+
+  test('sample exams cover UPSC, SSC, banking, and railway categories', () {
+    final categories = sampleGovernmentExams.map((exam) => exam.category).toSet();
+
+    expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway (RRB)']));
+  });
+
+  testWidgets('exam list shows an empty state when given no exams', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExamListScreen(exams: [])));
+
+    expect(find.text('No exams yet'), findsOneWidget);
   });
 
   testWidgets('App shell renders navigation', (tester) async {
@@ -44,21 +64,22 @@ void main() {
     expect(find.text('Total Exams'), findsOneWidget);
     expect(find.text('Open Applications'), findsOneWidget);
     expect(find.text('Upcoming Deadlines'), findsOneWidget);
-    expect(find.text('0'), findsNWidgets(3));
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
 
     expect(find.text('Upcoming exams'), findsOneWidget);
-    expect(find.text('Your calendar is ready'), findsOneWidget);
+    expect(find.text('No dates listed yet'), findsOneWidget);
     expect(find.text('Exams'), findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Saved'), findsOneWidget);
 
     await tester.tap(find.text('Exams'));
     await tester.pump();
-    expect(find.text('Your exams'), findsOneWidget);
-    expect(find.text('No exams yet'), findsOneWidget);
+    expect(find.text('Sample government exams'), findsOneWidget);
+    expect(find.text('Civil Services Examination'), findsOneWidget);
 
     await tester.tap(find.text('Calendar'));
     await tester.pump();

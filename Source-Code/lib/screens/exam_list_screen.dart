@@ -6,7 +6,7 @@ import '../widgets/exam_card.dart';
 class ExamListScreen extends StatelessWidget {
   const ExamListScreen({
     super.key,
-    this.exams = const [],
+    this.exams = sampleGovernmentExams,
   });
 
   final List<Exam> exams;
@@ -19,12 +19,12 @@ class ExamListScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         children: [
           Text(
-            'Your exams',
+            'Sample government exams',
             style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
-            '${exams.length} ${exams.length == 1 ? 'exam' : 'exams'} scheduled',
+            '${exams.length} ${exams.length == 1 ? 'exam' : 'exams'} across UPSC, SSC, banking, and railway recruitment.',
             style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 20),

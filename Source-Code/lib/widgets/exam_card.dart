@@ -13,7 +13,10 @@ class ExamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final dateLabel = MaterialLocalizations.of(context).formatMediumDate(exam.date);
+    final date = exam.date;
+    final dateLabel = date == null
+        ? 'Date not listed'
+        : MaterialLocalizations.of(context).formatMediumDate(date);
 
     return Card(
       child: Padding(
@@ -40,8 +43,11 @@ class ExamCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    exam.subject,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                    exam.category,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                   const SizedBox(height: 12),
                   Row(

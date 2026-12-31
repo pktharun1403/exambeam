@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/exam.dart';
+
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
@@ -32,6 +34,7 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _DashboardMetricCard(
                     label: 'Total Exams',
+                    value: '${sampleGovernmentExams.length}',
                     icon: Icons.school_outlined,
                   ),
                 ),
@@ -39,6 +42,7 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _DashboardMetricCard(
                     label: 'Open Applications',
+                    value: '0',
                     icon: Icons.assignment_outlined,
                   ),
                 ),
@@ -46,6 +50,7 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _DashboardMetricCard(
                     label: 'Upcoming Deadlines',
+                    value: '0',
                     icon: Icons.calendar_today_outlined,
                   ),
                 ),
@@ -106,12 +111,12 @@ class DashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your calendar is ready',
+                          'No dates listed yet',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Your upcoming exams will appear here when you add them.',
+                          'Add exam dates to see upcoming deadlines here.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
@@ -158,10 +163,12 @@ class DashboardScreen extends StatelessWidget {
 class _DashboardMetricCard extends StatelessWidget {
   const _DashboardMetricCard({
     required this.label,
+    required this.value,
     required this.icon,
   });
 
   final String label;
+  final String value;
   final IconData icon;
 
   @override
@@ -175,7 +182,7 @@ class _DashboardMetricCard extends StatelessWidget {
           children: [
             Icon(icon, color: colors.primary, size: 22),
             Text(
-              '0',
+              value,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w800,

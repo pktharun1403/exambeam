@@ -1,6 +1,22 @@
-# Source-Code/
+# ExamBeam
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+Flutter application package: `exambeam`.
+
+All `flutter` commands run from this folder. Dart source is organized by responsibility:
+
+```text
+lib/
+├── core/
+├── models/
+├── providers/
+├── routes/
+├── screens/
+├── services/
+├── theme/
+├── utils/
+└── widgets/
+test/
+```
 
 ```powershell
 cd Source-Code

@@ -434,6 +434,43 @@ void main() {
     expect(find.text('1 day remaining'), findsOneWidget);
   });
 
+  testWidgets('dashboard counts only currently open applications', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final exams = [
+      Exam(
+        examName: 'Open Exam',
+        category: 'UPSC',
+        department: 'Department A',
+        applicationStartDate: today,
+        applicationClosingDate: today.add(const Duration(days: 1)),
+      ),
+      Exam(
+        examName: 'Future Application',
+        category: 'SSC',
+        department: 'Department B',
+        applicationStartDate: today.add(const Duration(days: 1)),
+        applicationClosingDate: today.add(const Duration(days: 2)),
+      ),
+      Exam(
+        examName: 'Closed Application',
+        category: 'Banking',
+        department: 'Department C',
+        applicationStartDate: today.subtract(const Duration(days: 2)),
+        applicationClosingDate: today.subtract(const Duration(days: 1)),
+      ),
+    ];
+
+    await tester.pumpWidget(MaterialApp(home: DashboardScreen(exams: exams)));
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('dashboard-open-applications')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('dashboard shows an empty state when there are no exams', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DashboardScreen(exams: [])));
     await tester.scrollUntilVisible(

@@ -20,6 +20,19 @@ class Exam {
   final String? eligibility;
 }
 
+bool isApplicationOpen(Exam exam, DateTime asOf) {
+  final startDate = exam.applicationStartDate;
+  final closingDate = exam.applicationClosingDate;
+  if (startDate == null || closingDate == null) {
+    return false;
+  }
+
+  final today = DateTime(asOf.year, asOf.month, asOf.day);
+  final start = DateTime(startDate.year, startDate.month, startDate.day);
+  final closing = DateTime(closingDate.year, closingDate.month, closingDate.day);
+  return !start.isAfter(today) && !closing.isBefore(today);
+}
+
 class ExamDeadline {
   const ExamDeadline({
     required this.exam,

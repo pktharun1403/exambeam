@@ -13,7 +13,9 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final deadlines = getUpcomingApplicationDeadlines(exams, DateTime.now());
+    final today = DateUtils.dateOnly(DateTime.now());
+    final deadlines = getUpcomingApplicationDeadlines(exams, today);
+    final openApplications = exams.where((exam) => isApplicationOpen(exam, today)).length;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -33,35 +35,35 @@ class DashboardScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 132,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _DashboardMetricCard(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return GridView.count(
+                crossAxisCount: constraints.maxWidth >= 600 ? 3 : 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.3,
+                children: [
+                  _DashboardMetricCard(
                     label: 'Total Exams',
                     value: '${exams.length}',
                     icon: Icons.school_outlined,
                   ),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: _DashboardMetricCard(
+                  _DashboardMetricCard(
+                    key: const ValueKey('dashboard-open-applications'),
                     label: 'Open Applications',
-                    value: '0',
+                    value: '$openApplications',
                     icon: Icons.assignment_outlined,
                   ),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: _DashboardMetricCard(
+                  _DashboardMetricCard(
                     label: 'Upcoming Deadlines',
                     value: '${deadlines.length}',
                     icon: Icons.calendar_today_outlined,
                   ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
           Container(
@@ -224,14 +226,14 @@ class _DashboardMetricCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        padding: const EdgeInsets.all(12),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            Icon(icon, color: colors.primary, size: 22),
+            Icon(icon, color: colors.primary, size: 20),
             Text(
               value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w800,
                   ),

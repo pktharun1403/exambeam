@@ -215,12 +215,7 @@ class _ExamListScreenState extends State<ExamListScreen> {
       case _ExamStatusFilter.all:
         return true;
       case _ExamStatusFilter.openApplications:
-        final start = exam.applicationStartDate;
-        final closing = exam.applicationClosingDate;
-        return start != null &&
-            closing != null &&
-            !DateUtils.dateOnly(start).isAfter(today) &&
-            !DateUtils.dateOnly(closing).isBefore(today);
+        return isApplicationOpen(exam, today);
       case _ExamStatusFilter.upcomingExams:
         final examDate = exam.examDate;
         return examDate != null && !DateUtils.dateOnly(examDate).isBefore(today);

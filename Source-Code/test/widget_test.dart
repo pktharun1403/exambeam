@@ -25,10 +25,30 @@ void main() {
     await tester.pump();
 
     expect(find.text('Welcome to ExamBeam'), findsOneWidget);
+    expect(find.text('Total Exams'), findsOneWidget);
+    expect(find.text('Open Applications'), findsOneWidget);
+    expect(find.text('Upcoming Deadlines'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(3));
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+
     expect(find.text('Upcoming exams'), findsOneWidget);
     expect(find.text('Your calendar is ready'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+    expect(find.text('Exams'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
+
+    await tester.tap(find.text('Exams'));
+    await tester.pump();
+    expect(find.text('Your exams'), findsOneWidget);
+
+    await tester.tap(find.text('Calendar'));
+    await tester.pump();
+    expect(find.text('Your calendar'), findsOneWidget);
+
+    await tester.tap(find.text('Saved'));
+    await tester.pump();
+    expect(find.text('Saved items'), findsOneWidget);
   });
 }

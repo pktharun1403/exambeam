@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'screens/empty_tab_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -42,9 +40,21 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
   Widget build(BuildContext context) {
     final destinations = <Widget>[
       const DashboardScreen(),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
+      const EmptyTabScreen(
+        title: 'Your exams',
+        description: 'Exams and important deadlines you add will appear here.',
+        icon: Icons.school_outlined,
+      ),
+      const EmptyTabScreen(
+        title: 'Your calendar',
+        description: 'See your exam dates and upcoming deadlines in one place.',
+        icon: Icons.calendar_month_outlined,
+      ),
+      const EmptyTabScreen(
+        title: 'Saved items',
+        description: 'Anything you save for quick access will appear here.',
+        icon: Icons.bookmark_border_rounded,
+      ),
     ];
 
     return MaterialApp(
@@ -62,9 +72,9 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
                 onDestinationSelected: (index) => setState(() => _selectedIndex = index),
                 destinations: const [
                   NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-                  NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-                  NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-                  NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+                  NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school), label: 'Exams'),
+                  NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Calendar'),
+                  NavigationDestination(icon: Icon(Icons.bookmark_border_rounded), selectedIcon: Icon(Icons.bookmark_rounded), label: 'Saved'),
                 ],
               ),
             ),

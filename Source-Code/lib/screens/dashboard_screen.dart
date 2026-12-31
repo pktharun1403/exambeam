@@ -20,6 +20,39 @@ class DashboardScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
+          Text(
+            'Your overview',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 132,
+            child: Row(
+              children: const [
+                Expanded(
+                  child: _DashboardMetricCard(
+                    label: 'Total Exams',
+                    icon: Icons.school_outlined,
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _DashboardMetricCard(
+                    label: 'Open Applications',
+                    icon: Icons.assignment_outlined,
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _DashboardMetricCard(
+                    label: 'Upcoming Deadlines',
+                    icon: Icons.calendar_today_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -117,6 +150,48 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DashboardMetricCard extends StatelessWidget {
+  const _DashboardMetricCard({
+    required this.label,
+    required this.icon,
+  });
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Icon(icon, color: colors.primary, size: 22),
+            Text(
+              '0',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }

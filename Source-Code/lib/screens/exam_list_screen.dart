@@ -4,6 +4,17 @@ import '../models/exam.dart';
 import '../widgets/exam_card.dart';
 import 'exam_details_screen.dart';
 
+enum _ExamStatusFilter {
+  all('All statuses'),
+  openApplications('Open applications'),
+  upcomingExams('Upcoming exams'),
+  closedApplications('Closed applications');
+
+  const _ExamStatusFilter(this.label);
+
+  final String label;
+}
+
 class ExamListScreen extends StatefulWidget {
   const ExamListScreen({
     super.key,
@@ -22,6 +33,7 @@ class _ExamListScreenState extends State<ExamListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'All';
+  _ExamStatusFilter _selectedStatus = _ExamStatusFilter.all;
 
   @override
   void dispose() {
@@ -33,12 +45,18 @@ class _ExamListScreenState extends State<ExamListScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final query = _searchQuery.trim().toLowerCase();
+    final today = DateUtils.dateOnly(DateTime.now());
     final filteredExams = widget.exams.where((exam) {
       final matchesName = exam.examName.toLowerCase().contains(query);
       final matchesCategory = _selectedCategory == 'All' || exam.category == _selectedCategory;
-      return matchesName && matchesCategory;
+      return matchesName && matchesCategory && _matchesStatus(exam, today);
     }).toList();
     final countLabel = '${filteredExams.length} ${filteredExams.length == 1 ? 'exam' : 'exams'}';
+    final summary = _selectedStatus != _ExamStatusFilter.all
+        ? '$countLabel matching ${_selectedStatus.label.toLowerCase()}.'
+        : _selectedCategory == 'All'
+            ? '$countLabel available across all categories.'
+            : '$countLabel in $_selectedCategory.';
 
     return SafeArea(
       child: ListView(
@@ -50,9 +68,7 @@ class _ExamListScreenState extends State<ExamListScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _selectedCategory == 'All'
-                ? '$countLabel available across all categories.'
-                : '$countLabel in $_selectedCategory.',
+            summary,
             style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 20),
@@ -95,6 +111,22 @@ class _ExamListScreenState extends State<ExamListScreen> {
                 )
                 .toList(),
           ),
+          const SizedBox(height: 16),
+          Text('Filter by status', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _ExamStatusFilter.values
+                .map(
+                  (status) => ChoiceChip(
+                    label: Text(status.label),
+                    selected: _selectedStatus == status,
+                    onSelected: (_) => setState(() => _selectedStatus = status),
+                  ),
+                )
+                .toList(),
+          ),
           const SizedBox(height: 20),
           if (filteredExams.isEmpty)
             Card(
@@ -109,20 +141,12 @@ class _ExamListScreenState extends State<ExamListScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      widget.exams.isEmpty
-                          ? 'No exams yet'
-                          : query.isEmpty && _selectedCategory != 'All'
-                              ? 'No exams in $_selectedCategory'
-                              : 'No matching exams',
+                      _emptyStateTitle(query),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      widget.exams.isEmpty
-                          ? 'Your scheduled exams will appear here.'
-                          : query.isEmpty && _selectedCategory != 'All'
-                              ? 'There are no sample exams in this category yet.'
-                              : 'Try another exam name or category.',
+                      _emptyStateMessage(query),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
@@ -147,5 +171,51 @@ class _ExamListScreenState extends State<ExamListScreen> {
         ],
       ),
     );
+  }
+
+  bool _matchesStatus(Exam exam, DateTime today) {
+    switch (_selectedStatus) {
+      case _ExamStatusFilter.all:
+        return true;
+      case _ExamStatusFilter.openApplications:
+        final start = exam.applicationStartDate;
+        final closing = exam.applicationClosingDate;
+        return start != null &&
+            closing != null &&
+            !DateUtils.dateOnly(start).isAfter(today) &&
+            !DateUtils.dateOnly(closing).isBefore(today);
+      case _ExamStatusFilter.upcomingExams:
+        final examDate = exam.examDate;
+        return examDate != null && !DateUtils.dateOnly(examDate).isBefore(today);
+      case _ExamStatusFilter.closedApplications:
+        final closing = exam.applicationClosingDate;
+        return closing != null && DateUtils.dateOnly(closing).isBefore(today);
+    }
+  }
+
+  String _emptyStateTitle(String query) {
+    if (widget.exams.isEmpty) {
+      return 'No exams yet';
+    }
+    if (query.isEmpty && _selectedStatus != _ExamStatusFilter.all) {
+      return 'No exams match ${_selectedStatus.label}';
+    }
+    if (query.isEmpty && _selectedCategory != 'All') {
+      return 'No exams in $_selectedCategory';
+    }
+    return 'No matching exams';
+  }
+
+  String _emptyStateMessage(String query) {
+    if (widget.exams.isEmpty) {
+      return 'Your scheduled exams will appear here.';
+    }
+    if (query.isEmpty && _selectedStatus != _ExamStatusFilter.all) {
+      return 'Add exam dates to see exams in this status.';
+    }
+    if (query.isEmpty && _selectedCategory != 'All') {
+      return 'There are no sample exams in this category yet.';
+    }
+    return 'Try another exam name or filter.';
   }
 }

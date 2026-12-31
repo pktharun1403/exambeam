@@ -108,6 +108,48 @@ void main() {
     expect(find.text('Civil Services Examination'), findsOneWidget);
   });
 
+  testWidgets('status filters match application and exam dates', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final exams = [
+      Exam(
+        examName: 'Open Application Exam',
+        category: 'UPSC',
+        department: 'Department A',
+        applicationStartDate: today,
+        applicationClosingDate: today.add(const Duration(days: 2)),
+      ),
+      Exam(
+        examName: 'Upcoming Exam',
+        category: 'SSC',
+        department: 'Department B',
+        examDate: today.add(const Duration(days: 5)),
+      ),
+      Exam(
+        examName: 'Closed Application Exam',
+        category: 'Banking',
+        department: 'Department C',
+        applicationClosingDate: today.subtract(const Duration(days: 1)),
+      ),
+    ];
+
+    await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Open applications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Application Exam'), findsOneWidget);
+    expect(find.text('Upcoming Exam'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Upcoming exams'));
+    await tester.pumpAndSettle();
+    expect(find.text('Upcoming Exam'), findsOneWidget);
+    expect(find.text('Open Application Exam'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Closed applications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Closed Application Exam'), findsOneWidget);
+    expect(find.text('Upcoming Exam'), findsNothing);
+  });
+
   testWidgets('exam card shows placeholders for unknown application dates', (tester) async {
     const exam = Exam(
       examName: 'Sample Exam',

@@ -37,13 +37,14 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
+              final crossAxisCount = constraints.maxWidth >= 600 ? 3 : 2;
               return GridView.count(
-                crossAxisCount: constraints.maxWidth >= 600 ? 3 : 2,
+                crossAxisCount: crossAxisCount,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.3,
+                childAspectRatio: constraints.maxWidth < 320 ? 1.05 : 1.3,
                 children: [
                   _DashboardMetricCard(
                     label: 'Total Exams',

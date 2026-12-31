@@ -17,7 +17,9 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      scaffoldBackgroundColor: colors.surfaceContainerLowest,
+      scaffoldBackgroundColor: brightness == Brightness.light
+          ? Colors.white
+          : colors.surfaceContainerLowest,
       appBarTheme: AppBarTheme(
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
@@ -25,7 +27,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: colors.surface,
+        color: brightness == Brightness.light ? Colors.white : colors.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(

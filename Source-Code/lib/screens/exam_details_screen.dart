@@ -166,9 +166,6 @@ class _DeadlineReminderSection extends StatelessWidget {
       animation: reminders,
       builder: (context, _) {
         final closingDate = exam.applicationClosingDate;
-        final canSchedule = isSaved &&
-            closingDate != null &&
-            reminders.supportsScheduledReminders;
         final selectedDays = reminders.daysBefore(exam);
         return _DetailSection(
           title: 'Deadline reminders',

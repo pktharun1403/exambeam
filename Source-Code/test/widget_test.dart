@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,23 @@ import 'package:exambeam/services/saved_exams_store.dart';
 import 'package:exambeam/theme/app_theme.dart';
 import 'package:exambeam/widgets/exam_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeDeadlineReminderService extends DeadlineReminderService {
+  int? selectedDays;
+
+  @override
+  bool get supportsScheduledReminders => true;
+
+  @override
+  int? daysBefore(Exam exam) => selectedDays;
+
+  @override
+  Future<bool> setReminder(Exam exam, int? daysBefore) async {
+    selectedDays = daysBefore;
+    notifyListeners();
+    return true;
+  }
+}
 
 Widget _examList({List<Exam> exams = sampleGovernmentExams}) {
   return MaterialApp(
@@ -207,6 +225,10 @@ void main() {
     expect(find.text('Application start date'), findsOneWidget);
     expect(find.text('Closing date'), findsOneWidget);
     expect(find.text('Exam date'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Sample government exams'), findsOneWidget);
   });
 
   testWidgets('exam details show supplied vacancy, eligibility, and dates', (tester) async {
@@ -253,8 +275,56 @@ void main() {
     expect(getDeadlineReminderTime(deadline, 1), DateTime(2027, 3, 11, 9));
   });
 
-  testWidgets('exam details offer reminder choices for an announced deadline', (tester) async {
+  test('saved deadline reminders restore only for saved exams with future times', () async {
+    final now = DateTime.now();
+    final activeExam = Exam(
+      examName: 'Active Reminder',
+      category: 'UPSC',
+      department: 'Department A',
+      applicationClosingDate: now.add(const Duration(days: 20)),
+    );
+    final expiredReminderExam = Exam(
+      examName: 'Expired Reminder',
+      category: 'SSC',
+      department: 'Department B',
+      applicationClosingDate: now.add(const Duration(days: 2)),
+    );
+    final unsavedExam = Exam(
+      examName: 'Unsaved Reminder',
+      category: 'Banking',
+      department: 'Department C',
+      applicationClosingDate: now.add(const Duration(days: 20)),
+    );
+    String keyFor(Exam exam) =>
+        'deadline_reminder_days_${Uri.encodeComponent(exam.examName)}';
+    SharedPreferences.setMockInitialValues({
+      keyFor(activeExam): 3,
+      keyFor(expiredReminderExam): 7,
+      keyFor(unsavedExam): 1,
+    });
+    final previousPlatform = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     final reminders = DeadlineReminderService();
+    try {
+      await reminders.load(
+        [activeExam, expiredReminderExam, unsavedExam],
+        isSaved: (exam) => exam != unsavedExam,
+      );
+
+      expect(reminders.daysBefore(activeExam), 3);
+      expect(reminders.daysBefore(expiredReminderExam), isNull);
+      expect(reminders.daysBefore(unsavedExam), isNull);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getInt(keyFor(expiredReminderExam)), isNull);
+      expect(preferences.getInt(keyFor(unsavedExam)), isNull);
+    } finally {
+      reminders.dispose();
+      debugDefaultTargetPlatformOverride = previousPlatform;
+    }
+  });
+
+  testWidgets('exam details offer reminder choices for an announced deadline', (tester) async {
+    final reminders = _FakeDeadlineReminderService();
     final favorites = SavedExamsStore();
     final exam = Exam(
       examName: 'Upcoming Application',
@@ -285,6 +355,19 @@ void main() {
     expect(find.text('3 days before'), findsOneWidget);
     expect(find.text('1 day before'), findsOneWidget);
     expect(find.text('No reminder'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '7 days before'));
+    await tester.pumpAndSettle();
+    expect(reminders.daysBefore(exam), 7);
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '7 days before')).selected,
+      isTrue,
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'No reminder'));
+    await tester.pumpAndSettle();
+    expect(reminders.daysBefore(exam), isNull);
+
     await tester.pumpWidget(const SizedBox.shrink());
     favorites.dispose();
     reminders.dispose();
@@ -361,7 +444,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No saved exams yet'), findsOneWidget);
 
+    final removedFavorites = SavedExamsStore();
+    await removedFavorites.load();
+    expect(removedFavorites.isSaved(exam), isFalse);
+
     await tester.pumpWidget(const SizedBox.shrink());
+    removedFavorites.dispose();
     reloadedFavorites.dispose();
     favorites.dispose();
     reminders.dispose();
@@ -626,5 +714,73 @@ void main() {
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
     );
+  });
+
+  testWidgets('main screens render at narrow, breakpoint, and wide widths', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final favorites = SavedExamsStore();
+    final reminders = DeadlineReminderService();
+    final exams = [
+      Exam(
+        examName: 'Civil Services Examination',
+        category: 'UPSC',
+        department: 'Union Public Service Commission',
+        applicationStartDate: DateTime(2027, 3, 12),
+        applicationClosingDate: DateTime(2027, 3, 24),
+        examDate: DateTime(2027, 6, 1),
+        vacancies: 120,
+        eligibility: 'Graduate degree required',
+      ),
+    ];
+    final pages = <String, Widget Function()>{
+      'Dashboard': () => DashboardScreen(exams: exams),
+      'Exam list': () => ExamListScreen(
+            favorites: favorites,
+            reminders: reminders,
+            exams: exams,
+          ),
+      'Calendar': () => ExamCalendarScreen(exams: exams),
+      'Saved exams': () => SavedExamsScreen(
+            favorites: favorites,
+            reminders: reminders,
+            exams: exams,
+          ),
+      'Exam details': () => ExamDetailsScreen(
+            exam: exams.single,
+            favorites: favorites,
+            reminders: reminders,
+          ),
+      'App shell': () => const ExamBeamApp(),
+    };
+    const sizes = [
+      Size(320, 568),
+      Size(599, 900),
+      Size(600, 900),
+      Size(1024, 768),
+    ];
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(favorites.dispose);
+    addTearDown(reminders.dispose);
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      for (final entry in pages.entries) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: entry.value(),
+          ),
+        );
+        if (entry.key == 'App shell') {
+          await tester.pump(const Duration(seconds: 2));
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${entry.key} should fit a ${size.width}x${size.height} viewport.',
+        );
+      }
+    }
   });
 }

@@ -16,7 +16,14 @@ void main() {
 
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(const ExamBeamApp());
+
     expect(find.text('ExamBeam'), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_month_rounded), findsOneWidget);
+    expect(find.text('Your exam planner'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);

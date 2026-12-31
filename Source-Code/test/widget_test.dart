@@ -24,6 +24,9 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
 
+    expect(find.text('Welcome to ExamBeam'), findsOneWidget);
+    expect(find.text('Upcoming exams'), findsOneWidget);
+    expect(find.text('Your calendar is ready'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:exambeam/app.dart';
 import 'package:exambeam/models/exam.dart';
+import 'package:exambeam/screens/exam_calendar_screen.dart';
 import 'package:exambeam/screens/exam_details_screen.dart';
 import 'package:exambeam/screens/exam_list_screen.dart';
 import 'package:exambeam/theme/app_theme.dart';
@@ -227,6 +228,22 @@ void main() {
     expect(find.text('No exams yet'), findsOneWidget);
   });
 
+  testWidgets('calendar shows events for the selected date', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final exam = Exam(
+      examName: 'Today Exam',
+      category: 'UPSC',
+      department: 'Example Department',
+      applicationStartDate: today,
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ExamCalendarScreen(exams: [exam])));
+
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(find.text('Today Exam'), findsOneWidget);
+    expect(find.text('Applications open'), findsOneWidget);
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(const ExamBeamApp());
 
@@ -260,7 +277,8 @@ void main() {
 
     await tester.tap(find.text('Calendar'));
     await tester.pump();
-    expect(find.text('Your calendar'), findsOneWidget);
+    expect(find.text('Exam calendar'), findsOneWidget);
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
 
     await tester.tap(find.text('Saved'));
     await tester.pump();

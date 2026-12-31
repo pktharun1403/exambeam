@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/empty_tab_screen.dart';
+import 'screens/exam_calendar_screen.dart';
 import 'screens/exam_list_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -42,11 +43,7 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
     final destinations = <Widget>[
       const DashboardScreen(),
       const ExamListScreen(),
-      const EmptyTabScreen(
-        title: 'Your calendar',
-        description: 'See your exam dates and upcoming deadlines in one place.',
-        icon: Icons.calendar_month_outlined,
-      ),
+      const ExamCalendarScreen(),
       const EmptyTabScreen(
         title: 'Saved items',
         description: 'Anything you save for quick access will appear here.',

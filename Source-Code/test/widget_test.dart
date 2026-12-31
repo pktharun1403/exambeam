@@ -19,8 +19,20 @@ void main() {
 
   testWidgets('exam list renders an ExamCard for each exam', (tester) async {
     final exams = [
-      Exam(title: 'Mathematics Final', category: 'Mathematics', date: DateTime(2027, 3, 12)),
-      Exam(title: 'Physics Midterm', category: 'Physics', date: DateTime(2027, 4, 8)),
+      Exam(
+        examName: 'Mathematics Final',
+        category: 'Mathematics',
+        department: 'Example Department',
+        applicationStartDate: DateTime(2027, 3, 12),
+        applicationClosingDate: DateTime(2027, 3, 24),
+      ),
+      Exam(
+        examName: 'Physics Midterm',
+        category: 'Physics',
+        department: 'Example Department',
+        applicationStartDate: DateTime(2027, 4, 8),
+        applicationClosingDate: DateTime(2027, 4, 18),
+      ),
     ];
 
     await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
@@ -28,6 +40,10 @@ void main() {
     expect(find.byType(ExamCard), findsNWidgets(2));
     expect(find.text('Mathematics Final'), findsOneWidget);
     expect(find.text('Physics Midterm'), findsOneWidget);
+    expect(find.text('Department'), findsNWidgets(2));
+    expect(find.text('Application start date'), findsNWidgets(2));
+    expect(find.text('Closing date'), findsNWidgets(2));
+    expect(find.text('Example Department'), findsNWidgets(2));
   });
 
   testWidgets('exam list shows sample government exams by default', (tester) async {
@@ -35,7 +51,27 @@ void main() {
 
     expect(find.text('Sample government exams'), findsOneWidget);
     expect(find.text('Civil Services Examination'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
     expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
+  });
+
+  testWidgets('exam card shows placeholders for unknown application dates', (tester) async {
+    const exam = Exam(
+      examName: 'Sample Exam',
+      category: 'UPSC',
+      department: 'Example Department',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ExamListScreen(exams: [exam])));
+
+    expect(find.text('Department'), findsOneWidget);
+    expect(find.text('Example Department'), findsOneWidget);
+    expect(find.text('Application start date'), findsOneWidget);
+    expect(find.text('Closing date'), findsOneWidget);
+    expect(find.text('Not announced'), findsNWidgets(2));
   });
 
   test('sample exams cover UPSC, SSC, banking, and railway categories', () {

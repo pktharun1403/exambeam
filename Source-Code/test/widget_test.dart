@@ -235,13 +235,20 @@ void main() {
       category: 'UPSC',
       department: 'Example Department',
       applicationStartDate: today,
+      applicationClosingDate: today,
     );
 
     await tester.pumpWidget(MaterialApp(home: ExamCalendarScreen(exams: [exam])));
 
-    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('deadline-${today.year}-${today.month}-${today.day}')),
+      findsOneWidget,
+    );
+    expect(find.text('Application deadline'), findsOneWidget);
     expect(find.text('Today Exam'), findsOneWidget);
     expect(find.text('Applications open'), findsOneWidget);
+    expect(find.text('Application closes'), findsOneWidget);
   });
 
   testWidgets('App shell renders navigation', (tester) async {
@@ -278,7 +285,7 @@ void main() {
     await tester.tap(find.text('Calendar'));
     await tester.pump();
     expect(find.text('Exam calendar'), findsOneWidget);
-    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
 
     await tester.tap(find.text('Saved'));
     await tester.pump();

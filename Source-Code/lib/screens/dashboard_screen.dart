@@ -3,11 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../models/exam.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({
+    super.key,
+    this.exams = sampleGovernmentExams,
+  });
+
+  final List<Exam> exams;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final deadlines = getUpcomingApplicationDeadlines(exams, DateTime.now());
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -30,11 +36,11 @@ class DashboardScreen extends StatelessWidget {
           SizedBox(
             height: 132,
             child: Row(
-              children: const [
+              children: [
                 Expanded(
                   child: _DashboardMetricCard(
                     label: 'Total Exams',
-                    value: '${sampleGovernmentExams.length}',
+                    value: '${exams.length}',
                     icon: Icons.school_outlined,
                   ),
                 ),
@@ -50,7 +56,7 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _DashboardMetricCard(
                     label: 'Upcoming Deadlines',
-                    value: '0',
+                    value: '${deadlines.length}',
                     icon: Icons.calendar_today_outlined,
                   ),
                 ),
@@ -86,46 +92,41 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Text(
-            'Upcoming exams',
+            'Upcoming application deadlines',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(16),
+          if (deadlines.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.calendar_month_rounded, color: colors.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No upcoming deadlines',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Application closing dates will appear here.',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Icon(Icons.calendar_month_rounded, color: colors.primary),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'No dates listed yet',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Add exam dates to see upcoming deadlines here.',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ),
+            )
+          else
+            ...deadlines.map((deadline) => _UpcomingDeadlineCard(deadline: deadline)),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -155,6 +156,32 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _UpcomingDeadlineCard extends StatelessWidget {
+  const _UpcomingDeadlineCard({required this.deadline});
+
+  final ExamDeadline deadline;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.event_outlined, color: colors.primary),
+        title: Text(deadline.exam.examName),
+        subtitle: Text(deadline.exam.department),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(MaterialLocalizations.of(context).formatMediumDate(deadline.closingDate)),
+            Text('Closes', style: Theme.of(context).textTheme.labelSmall),
+          ],
+        ),
       ),
     );
   }

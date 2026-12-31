@@ -20,6 +20,36 @@ class Exam {
   final String? eligibility;
 }
 
+class ExamDeadline {
+  const ExamDeadline({
+    required this.exam,
+    required this.closingDate,
+  });
+
+  final Exam exam;
+  final DateTime closingDate;
+}
+
+List<ExamDeadline> getUpcomingApplicationDeadlines(Iterable<Exam> exams, DateTime asOf) {
+  final today = DateTime(asOf.year, asOf.month, asOf.day);
+  final deadlines = <ExamDeadline>[];
+
+  for (final exam in exams) {
+    final closingDate = exam.applicationClosingDate;
+    if (closingDate == null) {
+      continue;
+    }
+
+    final date = DateTime(closingDate.year, closingDate.month, closingDate.day);
+    if (!date.isBefore(today)) {
+      deadlines.add(ExamDeadline(exam: exam, closingDate: date));
+    }
+  }
+
+  deadlines.sort((a, b) => a.closingDate.compareTo(b.closingDate));
+  return deadlines;
+}
+
 const sampleGovernmentExams = <Exam>[
   Exam(
     examName: 'Civil Services Examination',

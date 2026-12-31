@@ -222,6 +222,37 @@ void main() {
     expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway']));
   });
 
+  test('upcoming application deadlines are sorted by closing date', () {
+    final today = DateTime(2027, 1, 1);
+    final exams = [
+      Exam(
+        examName: 'Later Exam',
+        category: 'UPSC',
+        department: 'Department A',
+        applicationClosingDate: today.add(const Duration(days: 10)),
+      ),
+      Exam(
+        examName: 'Past Exam',
+        category: 'SSC',
+        department: 'Department B',
+        applicationClosingDate: today.subtract(const Duration(days: 1)),
+      ),
+      Exam(
+        examName: 'Sooner Exam',
+        category: 'Railway',
+        department: 'Department C',
+        applicationClosingDate: today.add(const Duration(days: 2)),
+      ),
+    ];
+
+    final deadlines = getUpcomingApplicationDeadlines(exams, today);
+
+    expect(
+      deadlines.map((deadline) => deadline.exam.examName),
+      orderedEquals(['Sooner Exam', 'Later Exam']),
+    );
+  });
+
   testWidgets('exam list shows an empty state when given no exams', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ExamListScreen(exams: [])));
 
@@ -271,8 +302,8 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
 
-    expect(find.text('Upcoming exams'), findsOneWidget);
-    expect(find.text('No dates listed yet'), findsOneWidget);
+    expect(find.text('Upcoming application deadlines'), findsOneWidget);
+    expect(find.text('No upcoming deadlines'), findsOneWidget);
     expect(find.text('Exams'), findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Saved'), findsOneWidget);

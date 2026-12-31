@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'models/exam.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/exam_calendar_screen.dart';
 import 'screens/exam_list_screen.dart';
 import 'screens/saved_exams_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/deadline_reminder_service.dart';
 import 'services/saved_exams_store.dart';
 import 'theme/app_theme.dart';
 
@@ -23,13 +25,15 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
   bool _showSplash = true;
   Timer? _splashTimer;
   late final SavedExamsStore _savedExams;
-  late Future<void> _savedExamsLoad;
+  late final DeadlineReminderService _deadlineReminders;
+  late Future<void> _appServicesLoad;
 
   @override
   void initState() {
     super.initState();
     _savedExams = SavedExamsStore();
-    _savedExamsLoad = _savedExams.load();
+    _deadlineReminders = DeadlineReminderService();
+    _appServicesLoad = _loadAppServices();
     _splashTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() => _showSplash = false);
@@ -41,7 +45,15 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
   void dispose() {
     _splashTimer?.cancel();
     _savedExams.dispose();
+    _deadlineReminders.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadAppServices() async {
+    await Future.wait<void>([
+      _savedExams.load(),
+      _deadlineReminders.load(sampleGovernmentExams),
+    ]);
   }
 
   @override
@@ -53,7 +65,7 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
       home: FutureBuilder<void>(
-        future: _savedExamsLoad,
+        future: _appServicesLoad,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Scaffold(
@@ -63,12 +75,12 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('Saved exams could not be loaded.'),
+                      const Text('App data could not be loaded.'),
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: () {
                           setState(() {
-                            _savedExamsLoad = _savedExams.load();
+                            _appServicesLoad = _loadAppServices();
                           });
                         },
                         child: const Text('Retry'),
@@ -85,9 +97,15 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
 
           final destinations = <Widget>[
             const DashboardScreen(),
-            ExamListScreen(favorites: _savedExams),
+            ExamListScreen(
+              favorites: _savedExams,
+              reminders: _deadlineReminders,
+            ),
             const ExamCalendarScreen(),
-            SavedExamsScreen(favorites: _savedExams),
+            SavedExamsScreen(
+              favorites: _savedExams,
+              reminders: _deadlineReminders,
+            ),
           ];
           return Scaffold(
             body: IndexedStack(index: _selectedIndex, children: destinations),

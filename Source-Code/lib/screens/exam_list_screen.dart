@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
+import '../services/deadline_reminder_service.dart';
 import '../services/saved_exams_store.dart';
 import '../widgets/exam_card.dart';
 import 'exam_details_screen.dart';
@@ -21,10 +22,12 @@ class ExamListScreen extends StatefulWidget {
   const ExamListScreen({
     super.key,
     required this.favorites,
+    required this.reminders,
     this.exams = sampleGovernmentExams,
   });
 
   final SavedExamsStore favorites;
+  final DeadlineReminderService reminders;
   final List<Exam> exams;
 
   @override
@@ -170,7 +173,10 @@ class _ExamListScreenState extends State<ExamListScreen> {
                     onBookmarkPressed: () => _toggleFavorite(exam),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => ExamDetailsScreen(exam: exam),
+                        builder: (_) => ExamDetailsScreen(
+                          exam: exam,
+                          reminders: widget.reminders,
+                        ),
                       ),
                     ),
                   ),

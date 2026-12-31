@@ -1,15 +1,24 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
+import '../services/deadline_reminder_service.dart';
 
-class ExamDetailsScreen extends StatelessWidget {
+class ExamDetailsScreen extends StatefulWidget {
   const ExamDetailsScreen({
     super.key,
     required this.exam,
+    required this.reminders,
   });
 
   final Exam exam;
+  final DeadlineReminderService reminders;
 
+  @override
+  State<ExamDetailsScreen> createState() => _ExamDetailsScreenState();
+}
+
+class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -19,12 +28,12 @@ class ExamDetailsScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
             Text(
-              exam.examName,
+              widget.exam.examName,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
-              '${exam.category}, ${exam.department}',
+              '${widget.exam.category}, ${widget.exam.department}',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -34,7 +43,9 @@ class ExamDetailsScreen extends StatelessWidget {
               title: 'Vacancies',
               icon: Icons.groups_outlined,
               child: Text(
-                exam.vacancies == null ? 'Not announced' : '${exam.vacancies} vacancies',
+                widget.exam.vacancies == null
+                    ? 'Not announced'
+                    : '${widget.exam.vacancies} vacancies',
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
@@ -43,7 +54,8 @@ class ExamDetailsScreen extends StatelessWidget {
               title: 'Eligibility',
               icon: Icons.verified_user_outlined,
               child: Text(
-                exam.eligibility ?? 'Refer to the official notification for current eligibility requirements.',
+                widget.exam.eligibility ??
+                    'Refer to the official notification for current eligibility requirements.',
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
@@ -53,17 +65,142 @@ class ExamDetailsScreen extends StatelessWidget {
               icon: Icons.event_outlined,
               child: Column(
                 children: [
-                  _ImportantDateRow(label: 'Application start date', date: exam.applicationStartDate),
+                  _ImportantDateRow(
+                    label: 'Application start date',
+                    date: widget.exam.applicationStartDate,
+                  ),
                   const SizedBox(height: 16),
-                  _ImportantDateRow(label: 'Closing date', date: exam.applicationClosingDate),
+                  _ImportantDateRow(
+                    label: 'Closing date',
+                    date: widget.exam.applicationClosingDate,
+                  ),
                   const SizedBox(height: 16),
-                  _ImportantDateRow(label: 'Exam date', date: exam.examDate),
+                  _ImportantDateRow(label: 'Exam date', date: widget.exam.examDate),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            _DeadlineReminderSection(
+              exam: widget.exam,
+              reminders: widget.reminders,
+              onReminderChanged: _setReminder,
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _setReminder(int? daysBefore) async {
+    try {
+      final scheduled = await widget.reminders.setReminder(
+        widget.exam,
+        daysBefore,
+      );
+      if (!scheduled && mounted) {
+        _showReminderMessage(
+          'Notification permission is required to schedule reminders.',
+        );
+      }
+    } on StateError catch (error) {
+      if (mounted) {
+        _showReminderMessage(error.message.toString());
+      }
+    } on UnsupportedError catch (error) {
+      if (mounted) {
+        _showReminderMessage(error.message.toString());
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showReminderMessage(
+          'Could not schedule the reminder: ${error.message ?? "Notification error."}',
+        );
+      }
+    } on MissingPluginException {
+      if (mounted) {
+        _showReminderMessage('Notifications are unavailable on this device.');
+      }
+    }
+  }
+
+  void _showReminderMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+}
+
+class _DeadlineReminderSection extends StatelessWidget {
+  const _DeadlineReminderSection({
+    required this.exam,
+    required this.reminders,
+    required this.onReminderChanged,
+  });
+
+  final Exam exam;
+  final DeadlineReminderService reminders;
+  final ValueChanged<int?> onReminderChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: reminders,
+      builder: (context, _) {
+        final closingDate = exam.applicationClosingDate;
+        final canSchedule = closingDate != null && reminders.supportsScheduledReminders;
+        final selectedDays = reminders.daysBefore(exam);
+        return _DetailSection(
+          title: 'Deadline reminders',
+          icon: Icons.notifications_active_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Choose one reminder time: 9:00 AM local time.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              if (closingDate == null)
+                Text(
+                  'Reminder options will be available once a closing date is announced.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else if (!reminders.supportsScheduledReminders)
+                Text(
+                  'Scheduled reminders are available in the Android app, not in a web browser.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('No reminder'),
+                    selected: selectedDays == null,
+                    onSelected: canSchedule && selectedDays != null
+                        ? (_) => onReminderChanged(null)
+                        : null,
+                  ),
+                  ...reminderLeadDays.map((days) {
+                    final available = reminders.supportsScheduledReminders &&
+                        closingDate != null &&
+                        getDeadlineReminderTime(closingDate, days)
+                            .isAfter(DateTime.now());
+                    return ChoiceChip(
+                      label: Text('$days ${days == 1 ? 'day' : 'days'} before'),
+                      selected: selectedDays == days,
+                      onSelected: available && selectedDays != days
+                          ? (_) => onReminderChanged(days)
+                          : null,
+                    );
+                  }),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

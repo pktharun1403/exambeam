@@ -26,6 +26,13 @@ flutter run            # Android device / emulator
 flutter build apk --release
 ```
 
+## Deadline reminders
+
+Open an exam's details to choose one application-deadline reminder: 7, 3, or 1
+day before the closing date. Android reminders are scheduled for 9:00 AM local
+time, and notification permission is requested when a reminder is first enabled.
+Scheduled reminders are not available in the web app.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

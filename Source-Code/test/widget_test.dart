@@ -8,6 +8,7 @@ import 'package:exambeam/screens/exam_calendar_screen.dart';
 import 'package:exambeam/screens/exam_details_screen.dart';
 import 'package:exambeam/screens/exam_list_screen.dart';
 import 'package:exambeam/screens/saved_exams_screen.dart';
+import 'package:exambeam/services/deadline_reminder_service.dart';
 import 'package:exambeam/services/saved_exams_store.dart';
 import 'package:exambeam/theme/app_theme.dart';
 import 'package:exambeam/widgets/exam_card.dart';
@@ -15,7 +16,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _examList({List<Exam> exams = sampleGovernmentExams}) {
   return MaterialApp(
-    home: ExamListScreen(exams: exams, favorites: SavedExamsStore()),
+    home: ExamListScreen(
+      exams: exams,
+      favorites: SavedExamsStore(),
+      reminders: DeadlineReminderService(),
+    ),
   );
 }
 
@@ -212,7 +217,14 @@ void main() {
       examDate: DateTime(2027, 6, 1),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ExamDetailsScreen(exam: exam)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExamDetailsScreen(
+          exam: exam,
+          reminders: DeadlineReminderService(),
+        ),
+      ),
+    );
 
     final localizations = MaterialLocalizations.of(tester.element(find.text('Important dates')));
     expect(find.text('120 vacancies'), findsOneWidget);
@@ -228,14 +240,55 @@ void main() {
     expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway']));
   });
 
+  test('deadline reminders calculate the requested lead days at 9 AM', () {
+    final deadline = DateTime(2027, 3, 12);
+
+    expect(getDeadlineReminderTime(deadline, 7), DateTime(2027, 3, 5, 9));
+    expect(getDeadlineReminderTime(deadline, 3), DateTime(2027, 3, 9, 9));
+    expect(getDeadlineReminderTime(deadline, 1), DateTime(2027, 3, 11, 9));
+  });
+
+  testWidgets('exam details offer reminder choices for an announced deadline', (tester) async {
+    final reminders = DeadlineReminderService();
+    final exam = Exam(
+      examName: 'Upcoming Application',
+      category: 'UPSC',
+      department: 'Example Department',
+      applicationClosingDate: DateTime.now().add(const Duration(days: 20)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExamDetailsScreen(exam: exam, reminders: reminders),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('7 days before'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Deadline reminders'), findsOneWidget);
+    expect(find.text('Choose one reminder time: 9:00 AM local time.'), findsOneWidget);
+    expect(find.text('7 days before'), findsOneWidget);
+    expect(find.text('3 days before'), findsOneWidget);
+    expect(find.text('1 day before'), findsOneWidget);
+    expect(find.text('No reminder'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    reminders.dispose();
+  });
+
   testWidgets('bookmarks persist and appear in the Saved tab', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final favorites = SavedExamsStore();
+    final reminders = DeadlineReminderService();
     await favorites.load();
     final exam = sampleGovernmentExams.first;
 
     await tester.pumpWidget(
-      MaterialApp(home: ExamListScreen(favorites: favorites)),
+      MaterialApp(
+        home: ExamListScreen(favorites: favorites, reminders: reminders),
+      ),
     );
     await tester.tap(find.byTooltip('Save bookmark').first);
     await tester.pumpAndSettle();
@@ -248,7 +301,9 @@ void main() {
     expect(reloadedFavorites.isSaved(exam), isTrue);
 
     await tester.pumpWidget(
-      MaterialApp(home: SavedExamsScreen(favorites: favorites)),
+      MaterialApp(
+        home: SavedExamsScreen(favorites: favorites, reminders: reminders),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Saved exams'), findsOneWidget);
@@ -258,8 +313,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No saved exams yet'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
     reloadedFavorites.dispose();
     favorites.dispose();
+    reminders.dispose();
   });
 
   test('upcoming application deadlines are sorted by closing date', () {

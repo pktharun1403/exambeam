@@ -50,10 +50,11 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
   }
 
   Future<void> _loadAppServices() async {
-    await Future.wait<void>([
-      _savedExams.load(),
-      _deadlineReminders.load(sampleGovernmentExams),
-    ]);
+    await _savedExams.load();
+    await _deadlineReminders.load(
+      sampleGovernmentExams,
+      isSaved: _savedExams.isSaved,
+    );
   }
 
   @override

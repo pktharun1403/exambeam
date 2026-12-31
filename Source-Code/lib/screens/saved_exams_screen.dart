@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
@@ -6,6 +5,7 @@ import '../services/deadline_reminder_service.dart';
 import '../services/saved_exams_store.dart';
 import '../widgets/exam_card.dart';
 import 'exam_details_screen.dart';
+import 'saved_exam_actions.dart';
 
 class SavedExamsScreen extends StatefulWidget {
   const SavedExamsScreen({
@@ -91,6 +91,7 @@ class _SavedExamsScreenState extends State<SavedExamsScreen> {
                         MaterialPageRoute<void>(
                           builder: (_) => ExamDetailsScreen(
                             exam: exam,
+                            favorites: widget.favorites,
                             reminders: widget.reminders,
                           ),
                         ),
@@ -105,26 +106,10 @@ class _SavedExamsScreenState extends State<SavedExamsScreen> {
     );
   }
 
-  Future<void> _toggleFavorite(Exam exam) async {
-    try {
-      final saved = await widget.favorites.toggle(exam);
-      if (!saved && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not update saved exams. Please try again.'),
-          ),
-        );
-      }
-    } on PlatformException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not update saved exams: ${error.message ?? "Storage error."}',
-            ),
-          ),
-        );
-      }
-    }
-  }
+  Future<void> _toggleFavorite(Exam exam) => toggleSavedExam(
+        context: context,
+        exam: exam,
+        favorites: widget.favorites,
+        reminders: widget.reminders,
+      );
 }

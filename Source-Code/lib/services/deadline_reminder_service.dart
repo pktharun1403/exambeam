@@ -29,7 +29,10 @@ class DeadlineReminderService extends ChangeNotifier {
   bool get supportsScheduledReminders =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  Future<void> load(Iterable<Exam> exams) async {
+  Future<void> load(
+    Iterable<Exam> exams, {
+    required bool Function(Exam) isSaved,
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     if (_disposed) {
       return;
@@ -37,11 +40,43 @@ class DeadlineReminderService extends ChangeNotifier {
 
     _preferences = preferences;
     _selectedDays.clear();
+    final examsToSchedule = <Exam>[];
+    final examsToCancel = <Exam>[];
     for (final exam in exams) {
       final days = preferences.getInt(_preferenceKey(exam));
-      if (reminderLeadDays.contains(days)) {
-        _selectedDays[exam.examName] = days!;
+      if (!reminderLeadDays.contains(days)) {
+        continue;
       }
+
+      final deadline = exam.applicationClosingDate;
+      if (!isSaved(exam) ||
+          deadline == null ||
+          !getDeadlineReminderTime(deadline, days!).isAfter(DateTime.now())) {
+        examsToCancel.add(exam);
+        continue;
+      }
+      _selectedDays[exam.examName] = days;
+      examsToSchedule.add(exam);
+    }
+
+    if (supportsScheduledReminders &&
+        (examsToSchedule.isNotEmpty || examsToCancel.isNotEmpty)) {
+      await _ensureNotificationsInitialized();
+      for (final exam in examsToCancel) {
+        await _notifications.cancel(id: _notificationId(exam));
+      }
+      for (final exam in examsToSchedule) {
+        await _schedule(exam, _selectedDays[exam.examName]!);
+      }
+    }
+    for (final exam in examsToCancel) {
+      final removed = await preferences.remove(_preferenceKey(exam));
+      if (!removed && preferences.containsKey(_preferenceKey(exam))) {
+        throw StateError('Could not remove an inactive deadline reminder.');
+      }
+    }
+    if (_disposed) {
+      return;
     }
     notifyListeners();
   }
@@ -49,7 +84,7 @@ class DeadlineReminderService extends ChangeNotifier {
   int? daysBefore(Exam exam) => _selectedDays[exam.examName];
 
   Future<bool> setReminder(Exam exam, int? daysBefore) async {
-    if (!supportsScheduledReminders) {
+    if (daysBefore != null && !supportsScheduledReminders) {
       throw UnsupportedError('Scheduled reminders are only available on Android.');
     }
 
@@ -66,8 +101,10 @@ class DeadlineReminderService extends ChangeNotifier {
     final preferenceKey = _preferenceKey(exam);
 
     if (daysBefore == null) {
-      await _ensureNotificationsInitialized();
-      await _notifications.cancel(id: notificationId);
+      if (supportsScheduledReminders) {
+        await _ensureNotificationsInitialized();
+        await _notifications.cancel(id: notificationId);
+      }
       final removed = await preferences.remove(preferenceKey);
       if (!removed && preferences.containsKey(preferenceKey)) {
         if (previousDays != null) {

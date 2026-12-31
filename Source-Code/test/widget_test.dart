@@ -221,6 +221,7 @@ void main() {
       MaterialApp(
         home: ExamDetailsScreen(
           exam: exam,
+          favorites: SavedExamsStore(),
           reminders: DeadlineReminderService(),
         ),
       ),
@@ -250,16 +251,22 @@ void main() {
 
   testWidgets('exam details offer reminder choices for an announced deadline', (tester) async {
     final reminders = DeadlineReminderService();
+    final favorites = SavedExamsStore();
     final exam = Exam(
       examName: 'Upcoming Application',
       category: 'UPSC',
       department: 'Example Department',
       applicationClosingDate: DateTime.now().add(const Duration(days: 20)),
     );
+    await favorites.toggle(exam);
 
     await tester.pumpWidget(
       MaterialApp(
-        home: ExamDetailsScreen(exam: exam, reminders: reminders),
+        home: ExamDetailsScreen(
+          exam: exam,
+          favorites: favorites,
+          reminders: reminders,
+        ),
       ),
     );
     await tester.scrollUntilVisible(
@@ -275,6 +282,43 @@ void main() {
     expect(find.text('1 day before'), findsOneWidget);
     expect(find.text('No reminder'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+    favorites.dispose();
+    reminders.dispose();
+  });
+
+  testWidgets('unsaved exams cannot schedule deadline reminders', (tester) async {
+    final exam = Exam(
+      examName: 'Unbookmarked Exam',
+      category: 'UPSC',
+      department: 'Example Department',
+      applicationClosingDate: DateTime.now().add(const Duration(days: 20)),
+    );
+    final favorites = SavedExamsStore();
+    final reminders = DeadlineReminderService();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExamDetailsScreen(
+          exam: exam,
+          favorites: favorites,
+          reminders: reminders,
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('7 days before'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Save this exam to enable deadline reminders.'), findsOneWidget);
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '7 days before')).onSelected,
+      isNull,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    favorites.dispose();
     reminders.dispose();
   });
 

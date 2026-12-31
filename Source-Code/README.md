@@ -28,10 +28,11 @@ flutter build apk --release
 
 ## Deadline reminders
 
-Open an exam's details to choose one application-deadline reminder: 7, 3, or 1
-day before the closing date. Android reminders are scheduled for 9:00 AM local
-time, and notification permission is requested when a reminder is first enabled.
-Scheduled reminders are not available in the web app.
+Save an exam, then open its details to choose one application-deadline reminder:
+7, 3, or 1 day before the closing date. Android reminders are scheduled for
+9:00 AM local time, and notification permission is requested when a reminder is
+first enabled. Removing a saved exam cancels its reminder. Scheduled reminders
+are not available in the web app.
 
 ## Starting a new project here
 

@@ -3,15 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
 import '../services/deadline_reminder_service.dart';
+import '../services/saved_exams_store.dart';
 
 class ExamDetailsScreen extends StatefulWidget {
   const ExamDetailsScreen({
     super.key,
     required this.exam,
+    required this.favorites,
     required this.reminders,
   });
 
   final Exam exam;
+  final SavedExamsStore favorites;
   final DeadlineReminderService reminders;
 
   @override
@@ -82,6 +85,7 @@ class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
             const SizedBox(height: 16),
             _DeadlineReminderSection(
               exam: widget.exam,
+              isSaved: widget.favorites.isSaved(widget.exam),
               reminders: widget.reminders,
               onReminderChanged: _setReminder,
             ),
@@ -133,11 +137,13 @@ class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
 class _DeadlineReminderSection extends StatelessWidget {
   const _DeadlineReminderSection({
     required this.exam,
+    required this.isSaved,
     required this.reminders,
     required this.onReminderChanged,
   });
 
   final Exam exam;
+  final bool isSaved;
   final DeadlineReminderService reminders;
   final ValueChanged<int?> onReminderChanged;
 
@@ -147,7 +153,9 @@ class _DeadlineReminderSection extends StatelessWidget {
       animation: reminders,
       builder: (context, _) {
         final closingDate = exam.applicationClosingDate;
-        final canSchedule = closingDate != null && reminders.supportsScheduledReminders;
+        final canSchedule = isSaved &&
+            closingDate != null &&
+            reminders.supportsScheduledReminders;
         final selectedDays = reminders.daysBefore(exam);
         return _DetailSection(
           title: 'Deadline reminders',
@@ -160,7 +168,12 @@ class _DeadlineReminderSection extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
-              if (closingDate == null)
+              if (!isSaved)
+                Text(
+                  'Save this exam to enable deadline reminders.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else if (closingDate == null)
                 Text(
                   'Reminder options will be available once a closing date is announced.',
                   style: Theme.of(context).textTheme.bodySmall,
@@ -178,12 +191,13 @@ class _DeadlineReminderSection extends StatelessWidget {
                   ChoiceChip(
                     label: const Text('No reminder'),
                     selected: selectedDays == null,
-                    onSelected: canSchedule && selectedDays != null
+                    onSelected: isSaved && selectedDays != null
                         ? (_) => onReminderChanged(null)
                         : null,
                   ),
                   ...reminderLeadDays.map((days) {
-                    final available = reminders.supportsScheduledReminders &&
+                    final available = isSaved &&
+                        reminders.supportsScheduledReminders &&
                         closingDate != null &&
                         getDeadlineReminderTime(closingDate, days)
                             .isAfter(DateTime.now());

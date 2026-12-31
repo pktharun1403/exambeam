@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:exambeam/app.dart';
+import 'package:exambeam/models/exam.dart';
+import 'package:exambeam/screens/exam_list_screen.dart';
 import 'package:exambeam/theme/app_theme.dart';
+import 'package:exambeam/widgets/exam_card.dart';
 
 void main() {
   test('light theme uses a red Material 3 palette on white', () {
@@ -12,6 +15,19 @@ void main() {
     expect(theme.colorScheme.primary.red, greaterThan(theme.colorScheme.primary.green));
     expect(theme.scaffoldBackgroundColor, Colors.white);
     expect(theme.cardTheme.color, Colors.white);
+  });
+
+  testWidgets('exam list renders an ExamCard for each exam', (tester) async {
+    final exams = [
+      Exam(title: 'Mathematics Final', subject: 'Mathematics', date: DateTime(2027, 3, 12)),
+      Exam(title: 'Physics Midterm', subject: 'Physics', date: DateTime(2027, 4, 8)),
+    ];
+
+    await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
+
+    expect(find.byType(ExamCard), findsNWidgets(2));
+    expect(find.text('Mathematics Final'), findsOneWidget);
+    expect(find.text('Physics Midterm'), findsOneWidget);
   });
 
   testWidgets('App shell renders navigation', (tester) async {
@@ -42,6 +58,7 @@ void main() {
     await tester.tap(find.text('Exams'));
     await tester.pump();
     expect(find.text('Your exams'), findsOneWidget);
+    expect(find.text('No exams yet'), findsOneWidget);
 
     await tester.tap(find.text('Calendar'));
     await tester.pump();

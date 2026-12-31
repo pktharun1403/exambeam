@@ -78,6 +78,36 @@ void main() {
     expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
   });
 
+  testWidgets('category filters show matching exams and state government empty state', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'UPSC'));
+    await tester.pumpAndSettle();
+    expect(find.text('Civil Services Examination'), findsOneWidget);
+    expect(find.text('Combined Graduate Level (CGL)'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'SSC'));
+    await tester.pumpAndSettle();
+    expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
+    expect(find.text('Civil Services Examination'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Banking'));
+    await tester.pumpAndSettle();
+    expect(find.text('IBPS Probationary Officer (PO)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Railway'));
+    await tester.pumpAndSettle();
+    expect(find.text('Non-Technical Popular Categories (NTPC)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'State Government'));
+    await tester.pumpAndSettle();
+    expect(find.text('No exams in State Government'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Civil Services Examination'), findsOneWidget);
+  });
+
   testWidgets('exam card shows placeholders for unknown application dates', (tester) async {
     const exam = Exam(
       examName: 'Sample Exam',
@@ -146,7 +176,7 @@ void main() {
   test('sample exams cover UPSC, SSC, banking, and railway categories', () {
     final categories = sampleGovernmentExams.map((exam) => exam.category).toSet();
 
-    expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway (RRB)']));
+    expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway']));
   });
 
   testWidgets('exam list shows an empty state when given no exams', (tester) async {

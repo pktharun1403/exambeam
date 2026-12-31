@@ -38,7 +38,7 @@ const sampleGovernmentExams = <Exam>[
   ),
   Exam(
     examName: 'Non-Technical Popular Categories (NTPC)',
-    category: 'Railway (RRB)',
+    category: 'Railway',
     department: 'Railway Recruitment Board (RRB)',
   ),
 ];

@@ -17,8 +17,11 @@ class ExamListScreen extends StatefulWidget {
 }
 
 class _ExamListScreenState extends State<ExamListScreen> {
+  static const _categories = ['All', 'UPSC', 'SSC', 'Banking', 'Railway', 'State Government'];
+
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String _selectedCategory = 'All';
 
   @override
   void dispose() {
@@ -30,9 +33,12 @@ class _ExamListScreenState extends State<ExamListScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final query = _searchQuery.trim().toLowerCase();
-    final filteredExams = widget.exams
-        .where((exam) => exam.examName.toLowerCase().contains(query))
-        .toList();
+    final filteredExams = widget.exams.where((exam) {
+      final matchesName = exam.examName.toLowerCase().contains(query);
+      final matchesCategory = _selectedCategory == 'All' || exam.category == _selectedCategory;
+      return matchesName && matchesCategory;
+    }).toList();
+    final countLabel = '${filteredExams.length} ${filteredExams.length == 1 ? 'exam' : 'exams'}';
 
     return SafeArea(
       child: ListView(
@@ -44,7 +50,9 @@ class _ExamListScreenState extends State<ExamListScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${filteredExams.length} ${filteredExams.length == 1 ? 'exam' : 'exams'} across UPSC, SSC, banking, and railway recruitment.',
+            _selectedCategory == 'All'
+                ? '$countLabel available across all categories.'
+                : '$countLabel in $_selectedCategory.',
             style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 20),
@@ -73,6 +81,20 @@ class _ExamListScreenState extends State<ExamListScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _categories
+                .map(
+                  (category) => ChoiceChip(
+                    label: Text(category),
+                    selected: _selectedCategory == category,
+                    onSelected: (_) => setState(() => _selectedCategory = category),
+                  ),
+                )
+                .toList(),
+          ),
           const SizedBox(height: 20),
           if (filteredExams.isEmpty)
             Card(
@@ -87,14 +109,20 @@ class _ExamListScreenState extends State<ExamListScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      widget.exams.isEmpty ? 'No exams yet' : 'No matching exams',
+                      widget.exams.isEmpty
+                          ? 'No exams yet'
+                          : query.isEmpty && _selectedCategory != 'All'
+                              ? 'No exams in $_selectedCategory'
+                              : 'No matching exams',
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       widget.exams.isEmpty
                           ? 'Your scheduled exams will appear here.'
-                          : 'Try another exam name.',
+                          : query.isEmpty && _selectedCategory != 'All'
+                              ? 'There are no sample exams in this category yet.'
+                              : 'Try another exam name or category.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),

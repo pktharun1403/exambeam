@@ -164,6 +164,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Closed Application Exam'), findsOneWidget);
     expect(find.text('Upcoming Exam'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All statuses'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 exams available across all categories.'), findsOneWidget);
   });
 
   testWidgets('exam card shows placeholders for unknown application dates', (tester) async {
@@ -485,6 +489,57 @@ void main() {
     );
   });
 
+  testWidgets('calendar navigates months and selects dated exams', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final nextMonth = DateTime(today.year, today.month + 1);
+    final exam = Exam(
+      examName: 'Next Month Exam',
+      category: 'UPSC',
+      department: 'Example Department',
+      applicationStartDate: nextMonth,
+      applicationClosingDate: nextMonth,
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ExamCalendarScreen(exams: [exam])));
+
+    final localizations =
+        MaterialLocalizations.of(tester.element(find.text('Exam calendar')));
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text(localizations.formatMonthYear(nextMonth)), findsOneWidget);
+    expect(
+      find.byKey(
+        ValueKey(
+          'deadline-${nextMonth.year}-${nextMonth.month}-${nextMonth.day}',
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(
+        ValueKey(
+          'calendar-day-${nextMonth.year}-${nextMonth.month}-${nextMonth.day}',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Schedule for ${localizations.formatMediumDate(nextMonth)}'),
+      findsOneWidget,
+    );
+    expect(find.text('Next Month Exam'), findsOneWidget);
+    expect(find.text('Applications open'), findsOneWidget);
+    expect(find.text('Application closes'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(localizations.formatMonthYear(DateTime(today.year, today.month))),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const ExamBeamApp());
@@ -526,5 +581,13 @@ void main() {
     await tester.tap(find.text('Saved'));
     await tester.pump();
     expect(find.text('No saved exams yet'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    expect(find.text('Welcome to ExamBeam'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
   });
 }

@@ -28,6 +28,12 @@ class ExamDeadline {
 
   final Exam exam;
   final DateTime closingDate;
+
+  int daysRemainingFrom(DateTime asOf) {
+    final today = DateTime.utc(asOf.year, asOf.month, asOf.day);
+    final deadline = DateTime.utc(closingDate.year, closingDate.month, closingDate.day);
+    return deadline.difference(today).inDays;
+  }
 }
 
 List<ExamDeadline> getUpcomingApplicationDeadlines(Iterable<Exam> exams, DateTime asOf) {

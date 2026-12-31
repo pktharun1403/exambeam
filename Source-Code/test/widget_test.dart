@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:exambeam/app.dart';
 import 'package:exambeam/models/exam.dart';
+import 'package:exambeam/screens/dashboard_screen.dart';
 import 'package:exambeam/screens/exam_calendar_screen.dart';
 import 'package:exambeam/screens/exam_details_screen.dart';
 import 'package:exambeam/screens/exam_list_screen.dart';
@@ -251,6 +252,42 @@ void main() {
       deadlines.map((deadline) => deadline.exam.examName),
       orderedEquals(['Sooner Exam', 'Later Exam']),
     );
+  });
+
+  testWidgets('dashboard deadlines show days remaining', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final exams = [
+      Exam(
+        examName: 'Today Deadline',
+        category: 'UPSC',
+        department: 'Department A',
+        applicationClosingDate: today,
+      ),
+      Exam(
+        examName: 'Tomorrow Deadline',
+        category: 'SSC',
+        department: 'Department B',
+        applicationClosingDate: today.add(const Duration(days: 1)),
+      ),
+    ];
+
+    await tester.pumpWidget(MaterialApp(home: DashboardScreen(exams: exams)));
+    await tester.scrollUntilVisible(
+      find.text('Due today'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Today Deadline'), findsOneWidget);
+    expect(find.text('Due today'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('1 day remaining'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Tomorrow Deadline'), findsOneWidget);
+    expect(find.text('1 day remaining'), findsOneWidget);
   });
 
   testWidgets('exam list shows an empty state when given no exams', (tester) async {

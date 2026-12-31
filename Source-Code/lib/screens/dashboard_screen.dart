@@ -169,6 +169,11 @@ class _UpcomingDeadlineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final daysRemaining = deadline.daysRemainingFrom(DateTime.now());
+    final countdown = daysRemaining == 0
+        ? 'Due today'
+        : '$daysRemaining ${daysRemaining == 1 ? 'day' : 'days'} remaining';
+
     return Card(
       child: ListTile(
         leading: Icon(Icons.event_outlined, color: colors.primary),
@@ -179,7 +184,13 @@ class _UpcomingDeadlineCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(MaterialLocalizations.of(context).formatMediumDate(deadline.closingDate)),
-            Text('Closes', style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              countdown,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
           ],
         ),
       ),

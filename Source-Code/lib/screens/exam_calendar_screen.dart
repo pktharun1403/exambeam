@@ -197,7 +197,9 @@ class _ExamCalendarScreenState extends State<ExamCalendarScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'No exams scheduled for this day.',
+                        widget.exams.isEmpty
+                            ? 'No exams have been added to the calendar yet.'
+                            : 'No exams scheduled for this day.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),

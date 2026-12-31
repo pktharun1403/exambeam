@@ -22,6 +22,8 @@ class ExamDetailsScreen extends StatefulWidget {
 }
 
 class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
+  bool _isUpdatingReminder = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -87,6 +89,7 @@ class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
               exam: widget.exam,
               isSaved: widget.favorites.isSaved(widget.exam),
               reminders: widget.reminders,
+              isBusy: _isUpdatingReminder,
               onReminderChanged: _setReminder,
             ),
           ],
@@ -96,6 +99,10 @@ class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
   }
 
   Future<void> _setReminder(int? daysBefore) async {
+    if (_isUpdatingReminder) {
+      return;
+    }
+    setState(() => _isUpdatingReminder = true);
     try {
       final scheduled = await widget.reminders.setReminder(
         widget.exam,
@@ -124,6 +131,10 @@ class _ExamDetailsScreenState extends State<ExamDetailsScreen> {
       if (mounted) {
         _showReminderMessage('Notifications are unavailable on this device.');
       }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingReminder = false);
+      }
     }
   }
 
@@ -139,12 +150,14 @@ class _DeadlineReminderSection extends StatelessWidget {
     required this.exam,
     required this.isSaved,
     required this.reminders,
+    required this.isBusy,
     required this.onReminderChanged,
   });
 
   final Exam exam;
   final bool isSaved;
   final DeadlineReminderService reminders;
+  final bool isBusy;
   final ValueChanged<int?> onReminderChanged;
 
   @override
@@ -184,6 +197,21 @@ class _DeadlineReminderSection extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               const SizedBox(height: 12),
+              if (isBusy)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 10),
+                      Text('Updating reminder...'),
+                    ],
+                  ),
+                ),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -191,7 +219,7 @@ class _DeadlineReminderSection extends StatelessWidget {
                   ChoiceChip(
                     label: const Text('No reminder'),
                     selected: selectedDays == null,
-                    onSelected: isSaved && selectedDays != null
+                    onSelected: isSaved && selectedDays != null && !isBusy
                         ? (_) => onReminderChanged(null)
                         : null,
                   ),
@@ -204,7 +232,9 @@ class _DeadlineReminderSection extends StatelessWidget {
                     return ChoiceChip(
                       label: Text('$days ${days == 1 ? 'day' : 'days'} before'),
                       selected: selectedDays == days,
-                      onSelected: available && selectedDays != days
+                      onSelected: available &&
+                              selectedDays != days &&
+                              !isBusy
                           ? (_) => onReminderChanged(days)
                           : null,
                     );

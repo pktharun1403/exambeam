@@ -430,6 +430,18 @@ void main() {
     expect(find.text('1 day remaining'), findsOneWidget);
   });
 
+  testWidgets('dashboard shows an empty state when there are no exams', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DashboardScreen(exams: [])));
+    await tester.scrollUntilVisible(
+      find.text('No exams yet'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('No exams yet'), findsOneWidget);
+    expect(find.text('No upcoming deadlines'), findsNothing);
+  });
+
   testWidgets('exam list shows an empty state when given no exams', (tester) async {
     await tester.pumpWidget(_examList(exams: []));
 
@@ -459,6 +471,20 @@ void main() {
     expect(find.text('Application closes'), findsOneWidget);
   });
 
+  testWidgets('calendar explains when no exams have been added', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExamCalendarScreen(exams: [])));
+    await tester.scrollUntilVisible(
+      find.text('No exams have been added to the calendar yet.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(
+      find.text('No exams have been added to the calendar yet.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const ExamBeamApp());
@@ -466,6 +492,7 @@ void main() {
     expect(find.text('ExamBeam'), findsOneWidget);
     expect(find.byIcon(Icons.calendar_month_rounded), findsOneWidget);
     expect(find.text('Your exam planner'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();

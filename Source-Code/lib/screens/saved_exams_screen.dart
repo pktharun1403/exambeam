@@ -24,6 +24,8 @@ class SavedExamsScreen extends StatefulWidget {
 }
 
 class _SavedExamsScreenState extends State<SavedExamsScreen> {
+  final Set<String> _bookmarkingExamNames = {};
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -86,6 +88,7 @@ class _SavedExamsScreenState extends State<SavedExamsScreen> {
                     child: ExamCard(
                       exam: exam,
                       isSaved: true,
+                      isBookmarkBusy: _bookmarkingExamNames.contains(exam.examName),
                       onBookmarkPressed: () => _toggleFavorite(exam),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -106,10 +109,22 @@ class _SavedExamsScreenState extends State<SavedExamsScreen> {
     );
   }
 
-  Future<void> _toggleFavorite(Exam exam) => toggleSavedExam(
+  Future<void> _toggleFavorite(Exam exam) async {
+    if (!_bookmarkingExamNames.add(exam.examName)) {
+      return;
+    }
+    setState(() {});
+    try {
+      await toggleSavedExam(
         context: context,
         exam: exam,
         favorites: widget.favorites,
         reminders: widget.reminders,
       );
+    } finally {
+      if (mounted) {
+        setState(() => _bookmarkingExamNames.remove(exam.examName));
+      }
+    }
+  }
 }

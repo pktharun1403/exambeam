@@ -110,13 +110,23 @@ class DashboardScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'No upcoming deadlines',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                            exams.isEmpty
+                                ? 'No exams yet'
+                                : 'No upcoming deadlines',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Application closing dates will appear here.',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                            exams.isEmpty
+                                ? 'Exam information will appear here when exams are added.'
+                                : 'Application closing dates will appear here.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),

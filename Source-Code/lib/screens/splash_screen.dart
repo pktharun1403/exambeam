@@ -28,6 +28,15 @@ class ExamBeamSplashScreen extends StatelessWidget {
               'Your exam planner',
               style: TextStyle(color: Color(0xFF6B6261), fontSize: 16),
             ),
+            SizedBox(height: 24),
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.seed,
+              ),
+            ),
           ],
         ),
       ),

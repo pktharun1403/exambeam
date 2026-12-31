@@ -68,6 +68,14 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
       home: FutureBuilder<void>(
         future: _appServicesLoad,
         builder: (context, snapshot) {
+          if (!_showSplash &&
+              snapshot.connectionState != ConnectionState.done) {
+            return const Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
           if (snapshot.hasError) {
             return Scaffold(
               body: Center(
@@ -76,7 +84,19 @@ class _ExamBeamAppState extends State<ExamBeamApp> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: Theme.of(context).colorScheme.error,
+                        size: 40,
+                      ),
+                      const SizedBox(height: 12),
                       const Text('App data could not be loaded.'),
+                      const SizedBox(height: 8),
+                      Text(
+                        snapshot.error.toString(),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: () {

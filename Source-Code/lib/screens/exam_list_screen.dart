@@ -38,6 +38,7 @@ class _ExamListScreenState extends State<ExamListScreen> {
   static const _categories = ['All', 'UPSC', 'SSC', 'Banking', 'Railway', 'State Government'];
 
   final TextEditingController _searchController = TextEditingController();
+  final Set<String> _bookmarkingExamNames = {};
   String _searchQuery = '';
   String _selectedCategory = 'All';
   _ExamStatusFilter _selectedStatus = _ExamStatusFilter.all;
@@ -170,6 +171,7 @@ class _ExamListScreenState extends State<ExamListScreen> {
                   builder: (context, _) => ExamCard(
                     exam: exam,
                     isSaved: widget.favorites.isSaved(exam),
+                    isBookmarkBusy: _bookmarkingExamNames.contains(exam.examName),
                     onBookmarkPressed: () => _toggleFavorite(exam),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -189,12 +191,24 @@ class _ExamListScreenState extends State<ExamListScreen> {
     );
   }
 
-  Future<void> _toggleFavorite(Exam exam) => toggleSavedExam(
+  Future<void> _toggleFavorite(Exam exam) async {
+    if (!_bookmarkingExamNames.add(exam.examName)) {
+      return;
+    }
+    setState(() {});
+    try {
+      await toggleSavedExam(
         context: context,
         exam: exam,
         favorites: widget.favorites,
         reminders: widget.reminders,
       );
+    } finally {
+      if (mounted) {
+        setState(() => _bookmarkingExamNames.remove(exam.examName));
+      }
+    }
+  }
 
   bool _matchesStatus(Exam exam, DateTime today) {
     switch (_selectedStatus) {

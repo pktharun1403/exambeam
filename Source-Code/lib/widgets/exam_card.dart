@@ -9,12 +9,14 @@ class ExamCard extends StatelessWidget {
     this.onTap,
     this.isSaved = false,
     this.onBookmarkPressed,
+    this.isBookmarkBusy = false,
   });
 
   final Exam exam;
   final VoidCallback? onTap;
   final bool isSaved;
   final VoidCallback? onBookmarkPressed;
+  final bool isBookmarkBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -61,14 +63,27 @@ class ExamCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: isSaved ? 'Remove bookmark' : 'Save bookmark',
-                    onPressed: onBookmarkPressed,
-                    icon: Icon(
-                      isSaved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: colors.primary,
-                    ),
+                    tooltip: isBookmarkBusy
+                        ? 'Updating bookmark'
+                        : isSaved
+                            ? 'Remove bookmark'
+                            : 'Save bookmark',
+                    onPressed: isBookmarkBusy ? null : onBookmarkPressed,
+                    icon: isBookmarkBusy
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.primary,
+                            ),
+                          )
+                        : Icon(
+                            isSaved
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            color: colors.primary,
+                          ),
                   ),
                 ],
               ),

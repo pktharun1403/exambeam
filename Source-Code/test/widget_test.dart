@@ -7,8 +7,17 @@ import 'package:exambeam/screens/dashboard_screen.dart';
 import 'package:exambeam/screens/exam_calendar_screen.dart';
 import 'package:exambeam/screens/exam_details_screen.dart';
 import 'package:exambeam/screens/exam_list_screen.dart';
+import 'package:exambeam/screens/saved_exams_screen.dart';
+import 'package:exambeam/services/saved_exams_store.dart';
 import 'package:exambeam/theme/app_theme.dart';
 import 'package:exambeam/widgets/exam_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _examList({List<Exam> exams = sampleGovernmentExams}) {
+  return MaterialApp(
+    home: ExamListScreen(exams: exams, favorites: SavedExamsStore()),
+  );
+}
 
 void main() {
   test('light theme uses a red Material 3 palette on white', () {
@@ -38,7 +47,7 @@ void main() {
       ),
     ];
 
-    await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
+    await tester.pumpWidget(_examList(exams: exams));
 
     expect(find.byType(ExamCard), findsNWidgets(2));
     expect(find.text('Mathematics Final'), findsOneWidget);
@@ -50,7 +59,7 @@ void main() {
   });
 
   testWidgets('exam list shows sample government exams by default', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+    await tester.pumpWidget(_examList());
 
     expect(find.text('Sample government exams'), findsOneWidget);
     expect(find.text('Civil Services Examination'), findsOneWidget);
@@ -62,7 +71,7 @@ void main() {
   });
 
   testWidgets('exam search filters by name and can be cleared', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+    await tester.pumpWidget(_examList());
 
     final searchField = find.byType(TextField);
     await tester.enterText(searchField, 'SSC');
@@ -81,7 +90,7 @@ void main() {
   });
 
   testWidgets('category filters show matching exams and state government empty state', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+    await tester.pumpWidget(_examList());
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'UPSC'));
     await tester.pumpAndSettle();
@@ -134,7 +143,7 @@ void main() {
       ),
     ];
 
-    await tester.pumpWidget(MaterialApp(home: ExamListScreen(exams: exams)));
+    await tester.pumpWidget(_examList(exams: exams));
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Open applications'));
     await tester.pumpAndSettle();
@@ -159,7 +168,7 @@ void main() {
       department: 'Example Department',
     );
 
-    await tester.pumpWidget(const MaterialApp(home: ExamListScreen(exams: [exam])));
+    await tester.pumpWidget(_examList(exams: [exam]));
 
     expect(find.text('Department'), findsOneWidget);
     expect(find.text('Example Department'), findsOneWidget);
@@ -175,11 +184,7 @@ void main() {
       department: 'Union Public Service Commission (UPSC)',
     );
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: ExamListScreen(exams: [exam]),
-      ),
-    );
+    await tester.pumpWidget(_examList(exams: [exam]));
 
     await tester.tap(find.text('Civil Services Examination'));
     await tester.pumpAndSettle();
@@ -221,6 +226,40 @@ void main() {
     final categories = sampleGovernmentExams.map((exam) => exam.category).toSet();
 
     expect(categories, containsAll(['UPSC', 'SSC', 'Banking', 'Railway']));
+  });
+
+  testWidgets('bookmarks persist and appear in the Saved tab', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final favorites = SavedExamsStore();
+    await favorites.load();
+    final exam = sampleGovernmentExams.first;
+
+    await tester.pumpWidget(
+      MaterialApp(home: ExamListScreen(favorites: favorites)),
+    );
+    await tester.tap(find.byTooltip('Save bookmark').first);
+    await tester.pumpAndSettle();
+
+    expect(favorites.isSaved(exam), isTrue);
+    expect(find.byTooltip('Remove bookmark'), findsOneWidget);
+
+    final reloadedFavorites = SavedExamsStore();
+    await reloadedFavorites.load();
+    expect(reloadedFavorites.isSaved(exam), isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(home: SavedExamsScreen(favorites: favorites)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Saved exams'), findsOneWidget);
+    expect(find.text(exam.examName), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove bookmark'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved exams yet'), findsOneWidget);
+
+    reloadedFavorites.dispose();
+    favorites.dispose();
   });
 
   test('upcoming application deadlines are sorted by closing date', () {
@@ -291,7 +330,7 @@ void main() {
   });
 
   testWidgets('exam list shows an empty state when given no exams', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExamListScreen(exams: [])));
+    await tester.pumpWidget(_examList(exams: []));
 
     expect(find.text('No exams yet'), findsOneWidget);
   });
@@ -320,6 +359,7 @@ void main() {
   });
 
   testWidgets('App shell renders navigation', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const ExamBeamApp());
 
     expect(find.text('ExamBeam'), findsOneWidget);
@@ -357,6 +397,6 @@ void main() {
 
     await tester.tap(find.text('Saved'));
     await tester.pump();
-    expect(find.text('Saved items'), findsOneWidget);
+    expect(find.text('No saved exams yet'), findsOneWidget);
   });
 }

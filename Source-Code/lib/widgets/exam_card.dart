@@ -7,10 +7,14 @@ class ExamCard extends StatelessWidget {
     super.key,
     required this.exam,
     this.onTap,
+    this.isSaved = false,
+    this.onBookmarkPressed,
   });
 
   final Exam exam;
   final VoidCallback? onTap;
+  final bool isSaved;
+  final VoidCallback? onBookmarkPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,16 @@ class ExamCard extends StatelessWidget {
                               ),
                         ),
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: isSaved ? 'Remove bookmark' : 'Save bookmark',
+                    onPressed: onBookmarkPressed,
+                    icon: Icon(
+                      isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: colors.primary,
                     ),
                   ),
                 ],

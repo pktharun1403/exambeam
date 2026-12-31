@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/exam.dart';
+import '../services/saved_exams_store.dart';
 import '../widgets/exam_card.dart';
 import 'exam_details_screen.dart';
 
@@ -18,9 +20,11 @@ enum _ExamStatusFilter {
 class ExamListScreen extends StatefulWidget {
   const ExamListScreen({
     super.key,
+    required this.favorites,
     this.exams = sampleGovernmentExams,
   });
 
+  final SavedExamsStore favorites;
   final List<Exam> exams;
 
   @override
@@ -158,11 +162,16 @@ class _ExamListScreenState extends State<ExamListScreen> {
             ...filteredExams.map(
               (exam) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: ExamCard(
-                  exam: exam,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ExamDetailsScreen(exam: exam),
+                child: AnimatedBuilder(
+                  animation: widget.favorites,
+                  builder: (context, _) => ExamCard(
+                    exam: exam,
+                    isSaved: widget.favorites.isSaved(exam),
+                    onBookmarkPressed: () => _toggleFavorite(exam),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ExamDetailsScreen(exam: exam),
+                      ),
                     ),
                   ),
                 ),
@@ -171,6 +180,29 @@ class _ExamListScreenState extends State<ExamListScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _toggleFavorite(Exam exam) async {
+    try {
+      final saved = await widget.favorites.toggle(exam);
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update saved exams. Please try again.'),
+          ),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not update saved exams: ${error.message ?? "Storage error."}',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   bool _matchesStatus(Exam exam, DateTime today) {

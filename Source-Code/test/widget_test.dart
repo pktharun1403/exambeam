@@ -59,6 +59,25 @@ void main() {
     expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
   });
 
+  testWidgets('exam search filters by name and can be cleared', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExamListScreen()));
+
+    final searchField = find.byType(TextField);
+    await tester.enterText(searchField, 'SSC');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching exams'), findsOneWidget);
+
+    await tester.enterText(searchField, 'cGl');
+    await tester.pumpAndSettle();
+    expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
+    expect(find.text('Civil Services Examination'), findsNothing);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Civil Services Examination'), findsOneWidget);
+    expect(find.text('Combined Graduate Level (CGL)'), findsOneWidget);
+  });
+
   testWidgets('exam card shows placeholders for unknown application dates', (tester) async {
     const exam = Exam(
       examName: 'Sample Exam',
